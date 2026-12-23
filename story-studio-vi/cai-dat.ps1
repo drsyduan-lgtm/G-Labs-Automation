@@ -5,7 +5,7 @@ $commit = '8bc25dd'
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Chưa có Git. Cài tại https://git-scm.com rồi chạy lại.' }
 
 New-Item -ItemType Directory -Force -Path $ThuMuc, (Join-Path $ThuMuc 'du_an') | Out-Null
-if ($PSScriptRoot -ne $ThuMuc) { Copy-Item (Join-Path $PSScriptRoot 'giong_viet.py') $ThuMuc -Force }
+if ($PSScriptRoot -ne $ThuMuc) { Copy-Item (Join-Path $PSScriptRoot '*.py'), (Join-Path $PSScriptRoot 'lam-video.*') $ThuMuc -Force }
 
 $skills = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.claude\skills'
 $skill = Join-Path $skills 'story-studio'
