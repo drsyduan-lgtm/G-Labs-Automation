@@ -2,7 +2,8 @@
 
   python tao_anh_offline.py THU_MUC_MODEL du_an/01-... [du_an/02-...] [--canh S001,S005] [--seed 7]
 
-Ảnh đã có thì bỏ qua. Làm lại một cảnh: xóa ảnh cảnh đó, chạy lại với --seed khác.
+Ảnh đã có thì bỏ qua. Làm lại một cảnh: xóa ảnh cảnh đó, chạy lại với --seed khác,
+hoặc ghi mô tả mới vào <tập>/sua_prompt.json dạng {"S004": "mô tả cảnh"}.
 """
 import argparse
 import gc
@@ -17,9 +18,10 @@ from diffusers import Flux2KleinPipeline
 TYPE = torch.bfloat16
 
 
-def wording(shot):
+def wording(shot, fixes):
     """Mô hình này không có prompt phủ định, nên đưa style lên trước và bỏ danh sách cấm."""
     body, _, rest = shot["prompt"].partition(" Style: ")
+    body = fixes.get(shot["id"], body)
     style = rest.partition(". Avoid:")[0]
     return f"A {style}. {body} The painting has no writing, lettering or signature anywhere."
 
@@ -38,11 +40,13 @@ def main():
     cache = a.model.parent / "prompt_cache"
     cache.mkdir(exist_ok=True)
     jobs = []
-    for folder in a.episodes:
+    for folder in filter(Path.is_dir, a.episodes):
+        note = folder / "sua_prompt.json"
+        fixes = json.loads(note.read_text("utf-8")) if note.exists() else {}
         (folder / "anh").mkdir(exist_ok=True)
         for shot in json.loads((folder / "STORYBOARD.json").read_text("utf-8"))["shots"]:
             if (not wanted or shot["id"] in wanted) and not list((folder / "anh").glob(shot["id"] + ".*")):
-                text = wording(shot)
+                text = wording(shot, fixes)
                 jobs.append((folder / "anh" / (shot["id"] + ".png"), text,
                              cache / (hashlib.sha256(text.encode()).hexdigest()[:20] + ".pt")))
     print(len(jobs), "ảnh cần làm", flush=True)
