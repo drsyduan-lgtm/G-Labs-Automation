@@ -50,6 +50,10 @@ def main():
     if a.bang:
         return
     width, height = map(int, a.size.split("x"))
+    # MP3 dài hơn mốc cuối vài chục mili giây; cảnh cuối phải phủ hết tiếng.
+    heard = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                  str(a.episode / "voice.mp3")], capture_output=True, text=True, check=True).stdout)
+    board["shots"][-1]["end"] = max(board["shots"][-1]["end"], round(heard + .034, 3))
     shots = []
     for i, s in enumerate(board["shots"]):
         seconds = s["end"] - s["start"]
